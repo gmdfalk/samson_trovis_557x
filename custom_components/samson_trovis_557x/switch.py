@@ -21,6 +21,7 @@ from . import (
 )
 from .const import CONF_HEAT_METER_INDICES
 from .coordinator import TrovisConfigEntry, TrovisCoordinator
+from .flow_diagnostics import FlowDiagnosticMixin, flow_field_supported
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -267,6 +268,7 @@ async def async_setup_entry(
             TrovisHeatMeterEnableSwitch(coordinator, index) for index in (1, 2, 3)
         )
     descriptions = list(_CONTROLLER)
+    entities.extend(_flow_entities(coordinator))
 
     for index in rk1_to_rk3_indices(coordinator):
         descriptions.extend(_rk_switch_descriptions(index))
@@ -446,3 +448,22 @@ class TrovisSwitch(TrovisEntity, SwitchEntity):
     async def _async_set_switch(self, value: bool) -> None:
         """Set the switch state through the shared library write path."""
         await self._async_write_datapoint(self.entity_description.field, value)
+
+
+class _FlowSwitch(FlowDiagnosticMixin, TrovisSwitch):
+    """Gate the existing verified switch write path on current F12 state."""
+
+
+def _flow_entities(coordinator: TrovisCoordinator) -> list[_FlowSwitch]:
+    """Expose the F13 setting independently of its threshold."""
+    if not flow_field_supported(coordinator.device, "opening_damping_enabled"):
+        return []
+    descriptor = _switch(
+        "flow_diagnostics",
+        "opening_damping_enabled",
+        "Rk1 valve opening damping (F13)",
+        key="rk1_opening_damping_enabled",
+        translation_key="rk1_opening_damping_enabled",
+        device_component="rk1",
+    )
+    return [_FlowSwitch(coordinator, descriptor)]

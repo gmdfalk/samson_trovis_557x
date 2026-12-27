@@ -159,6 +159,15 @@
       "flow_temperature_4": {
         "name": "VF4 Vorlaufsensor 4"
       },
+      "sensor_ruef1_raw": {
+        "name": "RüF1 Rohwert am Rücklaufeingang"
+      },
+      "sensor_sf2_raw": {
+        "name": "SF2 Rohwert am Speichereingang"
+      },
+      "rk1_return_limit_factor": {
+        "name": "Rk1 Begrenzungsfaktor Rücklauftemperatur (Kp)"
+      },
       "return_temperature_1": {
         "name": "RüF1 Rücklaufsensor 1"
       },
@@ -344,6 +353,15 @@
       "general_fault": {
         "name": "Störung"
       },
+      "rk1_return_sensor_enabled": {
+        "name": "Rk1 Rücklauffühler RüF1 konfiguriert"
+      },
+      "rk4_second_storage_sensor_enabled": {
+        "name": "Rk4 Speicherfühler SF2 konfiguriert"
+      },
+      "return_limit_p_only": {
+        "name": "Rücklauftemperaturbegrenzung nur mit P-Anteil"
+      },
       "summer_active": {
         "name": "Sommerbetrieb"
       },
@@ -509,6 +527,9 @@
       },
       "room_setpoint_night": {
         "name": "{component} Raumsoll Nacht"
+      },
+      "rk1_max_control_deviation": {
+        "name": "Rk1 maximale Regelabweichung beim Öffnen (F13)"
       },
       "gradient": {
         "name": "{component} Vorlauf Steigung"
@@ -779,6 +800,9 @@
       },
       "automatic_summer_standard_time_switchover": {
         "name": "Auto Sommer-/Winterzeit"
+      },
+      "rk1_opening_damping_enabled": {
+        "name": "Rk1 Dämpfung beim Öffnen des Ventils (F13)"
       },
       "optimization": {
         "name": "{component} Modus 'Optimierung'"

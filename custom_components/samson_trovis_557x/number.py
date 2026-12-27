@@ -23,6 +23,7 @@ from . import (
     rk1_to_rk3_indices,
 )
 from .coordinator import TrovisConfigEntry, TrovisCoordinator
+from .flow_diagnostics import FlowDiagnosticMixin, flow_field_supported
 
 
 def _number_device_class_from_number(
@@ -572,6 +573,8 @@ async def async_setup_entry(
     """Set up Trovis number entities."""
     coordinator = entry.runtime_data
     descriptions = list(_CONTROLLER)
+    if getattr(coordinator.device, "flow_diagnostics", None) is not None:
+        async_add_entities(_flow_entities(coordinator))
 
     for index in rk1_to_rk3_indices(coordinator):
         descriptions.extend(_rk_number_descriptions(index))
@@ -596,6 +599,24 @@ async def async_setup_entry(
     async_add_entities(
         TrovisNumber(coordinator, description) for description in _HELPERS
     )
+
+
+def _flow_entities(coordinator: TrovisCoordinator) -> list[TrovisNumber]:
+    """Expose the F13 threshold without changing the enable bit."""
+    if not flow_field_supported(coordinator.device, "max_control_deviation"):
+        return []
+
+    class _FlowNumber(FlowDiagnosticMixin, TrovisNumber):
+        """Gate the existing number write path on current F12 state."""
+
+    descriptor = _number(
+        "flow_diagnostics",
+        "max_control_deviation",
+        "Rk1 maximum control deviation for opening (F13)",
+        key="rk1_max_control_deviation",
+        translation_key="rk1_max_control_deviation",
+    )
+    return [_FlowNumber(coordinator, descriptor)]
 
 
 class TrovisNumber(TrovisEntity, NumberEntity):
@@ -625,6 +646,9 @@ class TrovisNumber(TrovisEntity, NumberEntity):
                 "number",
                 translation_key=description.translation_key,
                 translation_placeholders=description.translation_placeholders,
+                device_component=(
+                    "rk1" if description.component == "flow_diagnostics" else None
+                ),
             )
 
         self.entity_description = description

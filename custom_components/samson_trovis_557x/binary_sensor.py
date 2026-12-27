@@ -19,6 +19,7 @@ from . import (
     rk1_to_rk3_indices,
 )
 from .coordinator import TrovisConfigEntry, TrovisCoordinator
+from .flow_diagnostics import FlowDiagnosticMixin, flow_field_supported
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -521,6 +522,8 @@ async def async_setup_entry(
     """Set up Trovis binary sensors."""
     coordinator = entry.runtime_data
     descriptions = list(_CONTROLLER)
+    if getattr(coordinator.device, "flow_diagnostics", None) is not None:
+        async_add_entities(_flow_entities(coordinator))
     if coordinator.device.has_rk4:
         descriptions.extend(_RK4)
         descriptions.extend(_PUMPS_AND_VALVES_RK4)
@@ -611,3 +614,41 @@ class TrovisBinarySensor(TrovisEntity, BinarySensorEntity):
         if self.entity_description.inverted:
             return not bool(value)
         return bool(value)
+
+
+class _FlowBinarySensor(FlowDiagnosticMixin, TrovisBinarySensor):
+    """Read-only configuration bits, distinct from actuator states."""
+
+
+def _flow_entities(coordinator: TrovisCoordinator) -> list[_FlowBinarySensor]:
+    """Report sensor assignments separately from their input values."""
+    descriptions = (
+        _binary(
+            "flow_diagnostics",
+            "return_sensor_enabled",
+            "Rk1 RüF1 configured",
+            key="rk1_return_sensor_enabled",
+            translation_key="rk1_return_sensor_enabled",
+            device_component="rk1",
+        ),
+        _binary(
+            "flow_diagnostics",
+            "second_storage_sensor_enabled",
+            "Rk4 SF2 configured",
+            key="rk4_second_storage_sensor_enabled",
+            translation_key="rk4_second_storage_sensor_enabled",
+            device_component="rk4",
+        ),
+        _binary(
+            "flow_diagnostics",
+            "return_limit_p_only",
+            "Return temperature limitation with P control only",
+            key="return_limit_p_only",
+            translation_key="return_limit_p_only",
+        ),
+    )
+    return [
+        _FlowBinarySensor(coordinator, desc)
+        for desc in descriptions
+        if flow_field_supported(coordinator.device, desc.field)
+    ]

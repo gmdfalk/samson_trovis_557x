@@ -159,6 +159,15 @@
       "flow_temperature_4": {
         "name": "VF4 flow sensor 4"
       },
+      "sensor_ruef1_raw": {
+        "name": "RüF1 raw input temperature"
+      },
+      "sensor_sf2_raw": {
+        "name": "SF2 raw input temperature"
+      },
+      "rk1_return_limit_factor": {
+        "name": "Rk1 return temperature limiting factor (Kp)"
+      },
       "return_temperature_1": {
         "name": "RüF1 return flow sensor 1"
       },
@@ -344,6 +353,15 @@
       "general_fault": {
         "name": "Fault"
       },
+      "rk1_return_sensor_enabled": {
+        "name": "Rk1 RüF1 configured"
+      },
+      "rk4_second_storage_sensor_enabled": {
+        "name": "Rk4 SF2 configured"
+      },
+      "return_limit_p_only": {
+        "name": "Return temperature limitation with P control only"
+      },
       "summer_active": {
         "name": "Summer mode"
       },
@@ -509,6 +527,9 @@
       },
       "room_setpoint_night": {
         "name": "{component} - Room setpoint night"
+      },
+      "rk1_max_control_deviation": {
+        "name": "Rk1 maximum control deviation for opening (F13)"
       },
       "gradient": {
         "name": "{component} - Flow gradient"
@@ -779,6 +800,9 @@
       },
       "automatic_summer_standard_time_switchover": {
         "name": "Automatic summer/standard time switchover"
+      },
+      "rk1_opening_damping_enabled": {
+        "name": "Rk1 valve opening damping (F13)"
       },
       "optimization": {
         "name": "{component} - Optimization"

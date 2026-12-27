@@ -38,6 +38,12 @@ from . import (
     rk1_to_rk3_indices,
 )
 from .coordinator import TrovisConfigEntry, TrovisCoordinator
+from .flow_diagnostics import (
+    RAW_INPUTS,
+    FlowDiagnosticMixin,
+    flow_field_supported,
+    flow_profile_available,
+)
 from .sensor_statistics import (
     STATISTIC_ATTRIBUTE_NAMES,
     PhysicalSensorStatisticsManager,
@@ -876,6 +882,19 @@ async def async_setup_entry(
     entities: list[SensorEntity] = []
     pending: dict[str, TrovisSensorDescription] = {}
 
+    if getattr(device, "flow_diagnostics", None) is not None and flow_profile_available(
+        device
+    ):
+        # Replace the normal temperature views under the same entity IDs.
+        # Neither an enabled sensor nor a detection override creates a second
+        # measurement. A disabled physical input can still be monitored.
+        descriptions = [
+            desc
+            for desc in descriptions
+            if desc.component != "sensors" or desc.field not in RAW_INPUTS
+        ]
+        entities.extend(_flow_entities(coordinator, statistics_manager))
+
     def make_sensor(description: TrovisSensorDescription) -> TrovisSensor:
         return TrovisSensor(
             coordinator,
@@ -1222,3 +1241,60 @@ class TrovisModbusAddressScanSensor(TrovisEntity, SensorEntity):
         self.async_on_remove(
             self.coordinator.register_scan_listener(self.async_write_ha_state)
         )
+
+
+class _FlowSensor(FlowDiagnosticMixin, TrovisSensor):
+    """Temperature inputs and return limiter diagnostics."""
+
+    @property
+    def native_value(self) -> object:
+        """Use the library's validity checks for unassigned sensor inputs."""
+        if not self.available:
+            return None
+        field = self.entity_description.field
+        if field in RAW_INPUTS:
+            return getattr(self.coordinator.device.flow_diagnostics, RAW_INPUTS[field])
+        return super().native_value
+
+
+def _flow_entities(
+    coordinator: TrovisCoordinator,
+    statistics_manager: PhysicalSensorStatisticsManager | None = None,
+) -> list[_FlowSensor]:
+    """Reuse physical sensor history regardless of the controller's F02/F03 settings."""
+    descriptions = (
+        _number_sensor(
+            "sensors",
+            "ruef1",
+            "RüF1 raw input temperature",
+            key="sensor_ruef1",
+            translation_key="sensor_ruef1_raw",
+        ),
+        _number_sensor(
+            "sensors",
+            "sf2",
+            "SF2 raw input temperature",
+            key="sensor_sf2",
+            translation_key="sensor_sf2_raw",
+        ),
+        _number_sensor(
+            "flow_diagnostics",
+            "return_limit_factor",
+            "Rk1 return temperature limiting factor (Kp)",
+            key="rk1_return_limit_factor",
+            translation_key="rk1_return_limit_factor",
+            device_component="rk1",
+            state_class=None,
+        ),
+    )
+    return [
+        _FlowSensor(
+            coordinator,
+            desc,
+            statistics_manager=statistics_manager
+            if desc.component == "sensors"
+            else None,
+        )
+        for desc in descriptions
+        if flow_field_supported(coordinator.device, desc.field)
+    ]
